@@ -1,5 +1,5 @@
 """
-Configuration module for BCG Customer Segmentation.
+Configuration module for Customer Segmentation.
 
 This module contains all configuration parameters and constants
 used throughout the segmentation process.

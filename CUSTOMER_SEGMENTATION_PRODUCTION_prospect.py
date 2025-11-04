@@ -1,8 +1,8 @@
 """
-BCG Customer Segmentation - Prospect Module
+Customer Segmentation - Prospect Module
 
 This module scores Prospect customers using ensemble machine learning models
-to predict BCG segments.
+to predict customer segments.
 
 Prospect customers are those who are not part of the active, inactive, or
 lapsed cohorts - either identified customers or those who transacted before
@@ -19,9 +19,9 @@ from imblearn.over_sampling import SMOTE
 import config
 
 
-class BCGProspectSegmentationModel:
+class ProspectSegmentationModel:
     """
-    BCG Customer Segmentation Model for Prospect customers.
+    Customer Segmentation Model for Prospect customers.
 
     This model uses a two-stage classification approach:
     1. First classifier separates segments 4,7 from others
@@ -337,7 +337,7 @@ class BCGProspectSegmentationModel:
 
 def main():
     """Main execution function."""
-    model = BCGProspectSegmentationModel()
+    model = ProspectSegmentationModel()
 
     # Process prospects
     try:

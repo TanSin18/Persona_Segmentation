@@ -1,11 +1,11 @@
 """
-BCG Customer Segmentation - Production Module
+Customer Segmentation - Production Module
 
 This module scores Active, Inactive, and Lapsed customers using
-ensemble machine learning models to predict BCG segments.
+ensemble machine learning models to predict customer segments.
 
 The segmentation model uses transactional, demographic, and model factory
-variables to classify customers into 9 BCG segments.
+variables to classify customers into 9 distinct segments.
 """
 
 import pandas as pd
@@ -18,9 +18,9 @@ from imblearn.over_sampling import SMOTE
 import config
 
 
-class BCGSegmentationModel:
+class CustomerSegmentationModel:
     """
-    BCG Customer Segmentation Model for Active, Inactive, and Lapsed customers.
+    Customer Segmentation Model for Active, Inactive, and Lapsed customers.
 
     This model uses a two-stage classification approach:
     1. First classifier separates segments 4,7 from others
@@ -456,7 +456,7 @@ class BCGSegmentationModel:
 
 def main():
     """Main execution function."""
-    model = BCGSegmentationModel()
+    model = CustomerSegmentationModel()
 
     # Process each customer group
     customer_groups = ['Actives', 'Inactives', 'Lapsed']

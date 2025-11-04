@@ -1,12 +1,12 @@
-# BCG Customer Segmentation
+# Customer Segmentation System
 
 ## Overview
 
-This repository contains a production-ready customer segmentation system that classifies customers into BCG segments using machine learning. The system processes transactional, demographic, and behavioral data to assign customers to one of 9 distinct BCG segments, which are further consolidated into 7 business personas.
+This repository contains a production-ready customer segmentation system that classifies customers into distinct segments using machine learning. The system processes transactional, demographic, and behavioral data to assign customers to one of 9 distinct segments, which are further consolidated into 7 business personas.
 
 ## Project Description
 
-BCG developed a segmentation model based on customer survey responses. This implementation replicates that segmentation using an in-house machine learning model trained on ~5,000 customer-segment mappings provided by BCG as the ground truth.
+This implementation uses an in-house machine learning model trained on ~5,000 customer-segment mappings as the ground truth. The model replicates segmentation analysis originally based on customer survey responses.
 
 ### Customer Cohorts
 
@@ -19,10 +19,10 @@ The model scores customers across four distinct cohorts:
 
 ### Segment to Persona Mapping
 
-The 9 BCG segments are consolidated into 7 business personas:
+The 9 customer segments are consolidated into 7 business personas:
 
-| BCG Segment | Business Persona |
-|------------|------------------|
+| Customer Segment | Business Persona |
+|-----------------|------------------|
 | INNOVATOR | EXPERIENCE ENTHUSIAST |
 | TRANSIENT MILLENNIAL, SOPHISTICATED MILLENNIAL | CREATIVE |
 | PRAGMATIC HOMEMAKER | JUGGLER |
@@ -46,21 +46,21 @@ The system uses a two-stage ensemble learning approach:
 
 ```
 .
-├── config.py                                    # Configuration and parameters
-├── BCG_SEGMENTATION_PRODUCTION.py              # Main script for Active/Inactive/Lapsed customers
-├── BCG_SEGMENTATION_PRODUCTION_prospect.py     # Script for Prospect customers
-├── prospect_data.txt                           # Training data for prospects
+├── config.py                                       # Configuration and parameters
+├── CUSTOMER_SEGMENTATION_PRODUCTION.py             # Main script for Active/Inactive/Lapsed customers
+├── CUSTOMER_SEGMENTATION_PRODUCTION_prospect.py    # Script for Prospect customers
+├── prospect_data.txt                               # Training data for prospects
 ├── Data/
-│   ├── Active_Customers.txt                    # Training data (ground truth)
-│   ├── Actives.txt                             # Active customers to score
-│   ├── Inactives.txt                           # Inactive customers to score
-│   ├── Lapsed.txt                              # Lapsed customers to score
-│   └── bcg_prospects_9.txt                     # Prospect customers to score
+│   ├── Active_Customers.txt                        # Training data (ground truth)
+│   ├── Actives.txt                                 # Active customers to score
+│   ├── Inactives.txt                               # Inactive customers to score
+│   ├── Lapsed.txt                                  # Lapsed customers to score
+│   └── bcg_prospects_9.txt                         # Prospect customers to score
 └── Results/
-    ├── Actives_preds.txt                       # Active customer predictions
-    ├── Inactives_preds.txt                     # Inactive customer predictions
-    ├── Lapsed_preds.txt                        # Lapsed customer predictions
-    └── bcg_prospects_9_preds.txt               # Prospect customer predictions
+    ├── Actives_preds.txt                           # Active customer predictions
+    ├── Inactives_preds.txt                         # Inactive customer predictions
+    ├── Lapsed_preds.txt                            # Lapsed customer predictions
+    └── bcg_prospects_9_preds.txt                   # Prospect customer predictions
 ```
 
 ## Business Stakeholders
@@ -74,7 +74,7 @@ The model runs on a monthly cadence (since 2020P06) and stores results in BigQue
 
 ### Output Table
 
-**Table Name**: `dw-bq-data-p00.ANALYTICAL.bcg_history`
+**Table Name**: `dw-bq-data-p00.ANALYTICAL.customer_segmentation_history`
 
 ### Output Columns
 
@@ -82,8 +82,8 @@ The model runs on a monthly cadence (since 2020P06) and stores results in BigQue
 |--------|-------------|
 | `customer_id` | Unique customer identifier |
 | `group_name` | Customer cohort (Active/Inactive/Lapsed/Prospects) |
-| `persona` | BCG business persona (primary business use) |
-| `predicted_label` | Specific BCG segment |
+| `persona` | Business persona (primary business use) |
+| `predicted_label` | Specific customer segment |
 | `scoring_year_and_period` | Fiscal month when model was executed |
 | `record_source` | Indicates if record is newly scored or carried over |
 
@@ -99,12 +99,12 @@ pip install pandas scikit-learn imbalanced-learn
 
 **For Active, Inactive, and Lapsed customers:**
 ```bash
-python BCG_SEGMENTATION_PRODUCTION.py
+python CUSTOMER_SEGMENTATION_PRODUCTION.py
 ```
 
 **For Prospect customers:**
 ```bash
-python BCG_SEGMENTATION_PRODUCTION_prospect.py
+python CUSTOMER_SEGMENTATION_PRODUCTION_prospect.py
 ```
 
 ### Configuration
@@ -119,8 +119,8 @@ All model parameters and file paths can be configured in `config.py`:
 ## Key Files
 
 * **config.py** - Centralized configuration management
-* **BCG_SEGMENTATION_PRODUCTION.py** - Production scoring for Active/Inactive/Lapsed cohorts
-* **BCG_SEGMENTATION_PRODUCTION_prospect.py** - Production scoring for Prospect cohort
+* **CUSTOMER_SEGMENTATION_PRODUCTION.py** - Production scoring for Active/Inactive/Lapsed cohorts
+* **CUSTOMER_SEGMENTATION_PRODUCTION_prospect.py** - Production scoring for Prospect cohort
 * **prospect_data.txt** - Training data for prospect model
 * **Data/Active_Customers.txt** - Ground truth training data (5K labeled customers)
 
