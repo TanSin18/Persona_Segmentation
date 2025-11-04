@@ -1,391 +1,352 @@
-# -*- coding: utf-8 -*-
 """
-Created on Fri Jul 17 18:57:33 2020
+BCG Customer Segmentation - Prospect Module
 
-@author: sk0759
-"""
+This module scores Prospect customers using ensemble machine learning models
+to predict BCG segments.
 
-# -*- coding: utf-8 -*-
-"""
-Created on Wed Jun 24 15:08:28 2020
-
-@author: sk0759
+Prospect customers are those who are not part of the active, inactive, or
+lapsed cohorts - either identified customers or those who transacted before
+the lapsed timeframe.
 """
 
-def main(TEST):
-    # =============================================================================
-    # Packages Required
-    # =============================================================================
-    import pandas as pd
-    from sklearn.preprocessing import LabelEncoder
-    from sklearn.model_selection import train_test_split
-    from sklearn.ensemble import ExtraTreesClassifier
-    from sklearn.ensemble import RandomForestClassifier
-    from imblearn.over_sampling import SMOTE
-    
-    # =============================================================================
-    # Training Data
-    # =============================================================================
-    Training_Data_1 = pd.read_csv("C:\\Users\\sk0759\\Desktop\\BCG Segmentation\\Active_Customers.txt",sep='|',encoding='latin')
-    Training_Data_2 = pd.read_csv("C:\\Users\\sk0759\\Desktop\\BCG Segmentation\\prospect_data.txt",sep='|',encoding='latin')
-    
-    
-    # =============================================================================
-    # Testing Data
-    # =============================================================================
-    Testing_Data = pd.read_csv("C:\\Users\\sk0759\\Desktop\\BCG Segmentation\\bcg_prospects_9\\" +str(TEST)+".txt",sep='|',encoding='latin')
-    
-    
-    # =============================================================================
-    # Subsetting Training Data
-    # =============================================================================
-    Training_Data_1 = Training_Data_1[['A_A8600N_ADT_AGE_45_54_YES',
-'A_A8600N_ADT_AGE_FMLE_45_54_YES',
-'PH_CREDEEM365D',
-'PH_CREDEEM548D',
-'PH_CREDEEM182D',
-'A_A8600N_ADT_AGE_25_34_YES',
-'A_A8600N_ADT_AGE_MALE_45_54_YES',
-'PH_CREDEEM730D',
-'PH_MREDEEM365D_PERC',
-'A_A8600N_ADT_AGE_MALE_25_34_YES',
-'PH_REDEEM365D',
-'PH_REDEEM182D',
-'PH_MREDEEM365D',
-'PH_MREDEEM182D',
-'BABY_ECOM_R',
-'PH_MREDEEM730D_PERC',
-'BABY_ECOM_R_DECILE',
-'NUM_DEPARTMENTS',
-'COUPON_TXN_DOLL_OFF_AMT',
-'PH_REDEEM548D',
-'BABY_R_DECILE',
-'PH_MREDEEM548D',
-'BABY_R',
-'PH_MREDEEM548D_PERC',
-'PH_MREDEEM730D',
-'COUPON_TXN_DOLL_OFF_TXNS',
-'PH_REDEEM730D',
-'COUPON_ITEM_PCT_OFF_ITEMS',
-'PH_MREDEEM182D_PERC',
-'BABY_INSTORE_F_2Y',
-'NUM_CLASSES',
-'BABY_OFFCOUPON_R_DECILE_2Y',
-'NUM_ITEM_CATEGORIES',
-'BABY_OFFCOUPON_R_2Y',
-'COUPON_TXN_DOLL_OFF_ITEMS',
-'PH_MCPSALE730D',
-'MKD_DISC_TXNS',
-'PH_MCPSALE365D',
-'COUPON_ITEM_PCT_OFF_TXNS',
-'PH_MCPSALE548D',
-'BABY_ECOM_RFM_DECILE',
-'BABY_ONCOUPON_F',
-'PCT_TXNS_ON_TXN_PCT_COUPON',
-'BABY_ONCOUPON_R_DECILE',
-'A_A8479N_NET_WORTH_10K_25K',
-'BABY_ONCOUPON_R',
-'CTS_ONCOUPON_M_2Y',
-'BBB_RFM_DECILE',
-'BBB_INSTORE_F_DECILE_2Y',
-'BBB_F_DECILE',
-'BBB_R',
-'PH_PREDEEM182D',
-'BABY_ECOM_F_DECILE',
-'CUSTOMER_ID',
-'SEGMENTS',
-'AGE_DISTRO'
-    ]]
+import pandas as pd
+from pathlib import Path
+from typing import Tuple, List
+from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
+from imblearn.over_sampling import SMOTE
 
-    Training_Data_2 = Training_Data_2[['A_A8600N_ADT_AGE_45_54_YES',
-'A_A8600N_ADT_AGE_FMLE_45_54_YES',
-'PH_CREDEEM365D',
-'PH_CREDEEM548D',
-'PH_CREDEEM182D',
-'A_A8600N_ADT_AGE_25_34_YES',
-'A_A8600N_ADT_AGE_MALE_45_54_YES',
-'PH_CREDEEM730D',
-'PH_MREDEEM365D_PERC',
-'A_A8600N_ADT_AGE_MALE_25_34_YES',
-'PH_REDEEM365D',
-'PH_REDEEM182D',
-'PH_MREDEEM365D',
-'PH_MREDEEM182D',
-'BABY_ECOM_R',
-'PH_MREDEEM730D_PERC',
-'BABY_ECOM_R_DECILE',
-'NUM_DEPARTMENTS',
-'COUPON_TXN_DOLL_OFF_AMT',
-'PH_REDEEM548D',
-'BABY_R_DECILE',
-'PH_MREDEEM548D',
-'BABY_R',
-'PH_MREDEEM548D_PERC',
-'PH_MREDEEM730D',
-'COUPON_TXN_DOLL_OFF_TXNS',
-'PH_REDEEM730D',
-'COUPON_ITEM_PCT_OFF_ITEMS',
-'PH_MREDEEM182D_PERC',
-'BABY_INSTORE_F_2Y',
-'NUM_CLASSES',
-'BABY_OFFCOUPON_R_DECILE_2Y',
-'NUM_ITEM_CATEGORIES',
-'BABY_OFFCOUPON_R_2Y',
-'COUPON_TXN_DOLL_OFF_ITEMS',
-'PH_MCPSALE730D',
-'MKD_DISC_TXNS',
-'PH_MCPSALE365D',
-'COUPON_ITEM_PCT_OFF_TXNS',
-'PH_MCPSALE548D',
-'BABY_ECOM_RFM_DECILE',
-'BABY_ONCOUPON_F',
-'PCT_TXNS_ON_TXN_PCT_COUPON',
-'BABY_ONCOUPON_R_DECILE',
-'A_A8479N_NET_WORTH_10K_25K',
-'BABY_ONCOUPON_R',
-'CTS_ONCOUPON_M_2Y',
-'BBB_RFM_DECILE',
-'BBB_INSTORE_F_DECILE_2Y',
-'BBB_F_DECILE',
-'BBB_R',
-'PH_PREDEEM182D',
-'BABY_ECOM_F_DECILE',
-'CUSTOMER_ID',
-'SEGMENTS',
-'AGE_DISTRO'
-    ]]
+import config
 
 
+class BCGProspectSegmentationModel:
+    """
+    BCG Customer Segmentation Model for Prospect customers.
 
-    Training_Data = pd.concat([Training_Data_1,Training_Data_2])    
-    # =============================================================================
-    # Subsetting Testing Data
-    # =============================================================================
-    Testing_Data = Testing_Data[['A_A8600N_ADT_AGE_45_54_YES',
-'A_A8600N_ADT_AGE_FMLE_45_54_YES',
-'PH_CREDEEM365D',
-'PH_CREDEEM548D',
-'PH_CREDEEM182D',
-'A_A8600N_ADT_AGE_25_34_YES',
-'A_A8600N_ADT_AGE_MALE_45_54_YES',
-'PH_CREDEEM730D',
-'PH_MREDEEM365D_PERC',
-'A_A8600N_ADT_AGE_MALE_25_34_YES',
-'PH_REDEEM365D',
-'PH_REDEEM182D',
-'PH_MREDEEM365D',
-'PH_MREDEEM182D',
-'BABY_ECOM_R',
-'PH_MREDEEM730D_PERC',
-'BABY_ECOM_R_DECILE',
-'NUM_DEPARTMENTS',
-'COUPON_TXN_DOLL_OFF_AMT',
-'PH_REDEEM548D',
-'BABY_R_DECILE',
-'PH_MREDEEM548D',
-'BABY_R',
-'PH_MREDEEM548D_PERC',
-'PH_MREDEEM730D',
-'COUPON_TXN_DOLL_OFF_TXNS',
-'PH_REDEEM730D',
-'COUPON_ITEM_PCT_OFF_ITEMS',
-'PH_MREDEEM182D_PERC',
-'BABY_INSTORE_F_2Y',
-'NUM_CLASSES',
-'BABY_OFFCOUPON_R_DECILE_2Y',
-'NUM_ITEM_CATEGORIES',
-'BABY_OFFCOUPON_R_2Y',
-'COUPON_TXN_DOLL_OFF_ITEMS',
-'PH_MCPSALE730D',
-'MKD_DISC_TXNS',
-'PH_MCPSALE365D',
-'COUPON_ITEM_PCT_OFF_TXNS',
-'PH_MCPSALE548D',
-'BABY_ECOM_RFM_DECILE',
-'BABY_ONCOUPON_F',
-'PCT_TXNS_ON_TXN_PCT_COUPON',
-'BABY_ONCOUPON_R_DECILE',
-'A_A8479N_NET_WORTH_10K_25K',
-'BABY_ONCOUPON_R',
-'CTS_ONCOUPON_M_2Y',
-'BBB_RFM_DECILE',
-'BBB_INSTORE_F_DECILE_2Y',
-'BBB_F_DECILE',
-'BBB_R',
-'PH_PREDEEM182D',
-'BABY_ECOM_F_DECILE',
-'CUSTOMER_ID',
-'AGE_DISTRO'
-    ]]
-    
+    This model uses a two-stage classification approach:
+    1. First classifier separates segments 4,7 from others
+    2. Second stage uses specialized classifiers for each group
+    """
 
-    # =============================================================================
-    # Training Data Mainpulaiton
-    # =============================================================================
-    Training_Data = Training_Data.drop_duplicates()
+    def __init__(self):
+        """Initialize the segmentation model with encoders and parameters."""
+        self.label_encoders = {}
+        self.smote = SMOTE(random_state=config.RANDOM_STATE)
 
-    # =============================================================================
-    # Imputing Training Data with NUll Values 
-    # =============================================================================
-    Training_Data['AGE_DISTRO']=Training_Data['AGE_DISTRO'].fillna('UNKNOWN')
-    Training_Data['BABY_ECOM_R'] = Training_Data['BABY_ECOM_R'].fillna(11)
-    Training_Data['BABY_ECOM_R_DECILE'] = Training_Data['BABY_ECOM_R_DECILE'].fillna(11)
-    Training_Data['BABY_R_DECILE'] = Training_Data['BABY_R_DECILE'].fillna(11)
-    Training_Data['BABY_R'] = Training_Data['BABY_R'].fillna(11)
-    Training_Data['BABY_INSTORE_F_2Y'] = Training_Data['BABY_INSTORE_F_2Y'].fillna(11)
-    Training_Data['BABY_OFFCOUPON_R_DECILE_2Y'] = Training_Data['BABY_OFFCOUPON_R_DECILE_2Y'].fillna(11)
-    Training_Data['BABY_OFFCOUPON_R_2Y'] = Training_Data['BABY_OFFCOUPON_R_2Y'].fillna(11)
-    Training_Data['BABY_ECOM_RFM_DECILE'] = Training_Data['BABY_ECOM_RFM_DECILE'].fillna(11)
-    Training_Data['BABY_ONCOUPON_F'] = Training_Data['BABY_ONCOUPON_F'].fillna(11)
-    Training_Data['BABY_ONCOUPON_R_DECILE'] = Training_Data['BABY_ONCOUPON_R_DECILE'].fillna(11)
-    Training_Data['BABY_ONCOUPON_R'] = Training_Data['BABY_ONCOUPON_R'].fillna(11)
-    Training_Data['CTS_ONCOUPON_M_2Y'] = Training_Data['CTS_ONCOUPON_M_2Y'].fillna(11)
-    Training_Data['BBB_RFM_DECILE'] = Training_Data['BBB_RFM_DECILE'].fillna(11)
-    Training_Data['BBB_INSTORE_F_DECILE_2Y'] = Training_Data['BBB_INSTORE_F_DECILE_2Y'].fillna(11)
-    Training_Data['BBB_F_DECILE'] = Training_Data['BBB_F_DECILE'].fillna(11)
-    Training_Data['BBB_R'] = Training_Data['BBB_R'].fillna(11)
-    Training_Data['BABY_ECOM_F_DECILE'] = Training_Data['BABY_ECOM_F_DECILE'].fillna(11)
-    Training_Data = Training_Data.fillna(0)
-    
-    # =============================================================================
-    # Imputing Testing Data with NULL values
-    # =============================================================================
-    Testing_Data['AGE_DISTRO']=Testing_Data['AGE_DISTRO'].fillna('UNKNOWN')
-    Testing_Data['BABY_ECOM_R'] = Testing_Data['BABY_ECOM_R'].fillna(11)
-    Testing_Data['BABY_ECOM_R_DECILE'] = Testing_Data['BABY_ECOM_R_DECILE'].fillna(11)
-    Testing_Data['BABY_R_DECILE'] = Testing_Data['BABY_R_DECILE'].fillna(11)
-    Testing_Data['BABY_R'] = Testing_Data['BABY_R'].fillna(11)
-    Testing_Data['BABY_INSTORE_F_2Y'] = Testing_Data['BABY_INSTORE_F_2Y'].fillna(11)
-    Testing_Data['BABY_OFFCOUPON_R_DECILE_2Y'] = Testing_Data['BABY_OFFCOUPON_R_DECILE_2Y'].fillna(11)
-    Testing_Data['BABY_OFFCOUPON_R_2Y'] = Testing_Data['BABY_OFFCOUPON_R_2Y'].fillna(11)
-    Testing_Data['BABY_ECOM_RFM_DECILE'] = Testing_Data['BABY_ECOM_RFM_DECILE'].fillna(11)
-    Testing_Data['BABY_ONCOUPON_F'] = Testing_Data['BABY_ONCOUPON_F'].fillna(11)
-    Testing_Data['BABY_ONCOUPON_R_DECILE'] = Testing_Data['BABY_ONCOUPON_R_DECILE'].fillna(11)
-    Testing_Data['BABY_ONCOUPON_R'] = Testing_Data['BABY_ONCOUPON_R'].fillna(11)
-    Testing_Data['CTS_ONCOUPON_M_2Y'] = Testing_Data['CTS_ONCOUPON_M_2Y'].fillna(11)
-    Testing_Data['BBB_RFM_DECILE'] = Testing_Data['BBB_RFM_DECILE'].fillna(11)
-    Testing_Data['BBB_INSTORE_F_DECILE_2Y'] = Testing_Data['BBB_INSTORE_F_DECILE_2Y'].fillna(11)
-    Testing_Data['BBB_F_DECILE'] = Testing_Data['BBB_F_DECILE'].fillna(11)
-    Testing_Data['BBB_R'] = Testing_Data['BBB_R'].fillna(11)
-    Testing_Data['BABY_ECOM_F_DECILE'] = Testing_Data['BABY_ECOM_F_DECILE'].fillna(11)
-    Testing_Data = Testing_Data.fillna(0)
-    
-    # =============================================================================
-    # Training Data -- Converting categorical values into numbers
-    # =============================================================================
-    values_1 = list(set(Training_Data['AGE_DISTRO']))
-    enc_1 = LabelEncoder().fit(values_1)
-    Training_Data["AGE_DISTRO"] = enc_1.transform(Training_Data["AGE_DISTRO"])
-    
-    values_2 = list(set(Training_Data['SEGMENTS']))
-    enc_2 = LabelEncoder().fit(values_2)
-    Training_Data["SEGMENTS"] = enc_2.transform(Training_Data["SEGMENTS"])
+    def load_data(self, file_path: Path) -> pd.DataFrame:
+        """
+        Load data from file.
 
-    # =============================================================================
-    # Testing Data -- Converting categorical values into numbers
-    # =============================================================================
-    Testing_Data["AGE_DISTRO"] = enc_1.transform(Testing_Data["AGE_DISTRO"])
-        
-    # =============================================================================
-    # combined models
-    # =============================================================================
-    #!pip install imbalanced-learn
-    from sklearn.model_selection import train_test_split
-    from sklearn.ensemble import ExtraTreesClassifier
-    from sklearn.ensemble import RandomForestClassifier
-    from imblearn.over_sampling import SMOTE
-    sm = SMOTE(random_state=42)
-    
-    Training_Data['FirstTarget'] = Training_Data['SEGMENTS'].apply(lambda dat: 1 if dat in [4,7] else  0)
-    
-    X = Training_Data.drop(['CUSTOMER_ID','SEGMENTS','FirstTarget'], axis=1)
-    y = Training_Data['FirstTarget']
-    
-    X_oversample, y_oversample = sm.fit_resample(X, y)
-    
-    clf = RandomForestClassifier(n_estimators = 400,
-    criterion = 'entropy',
-     min_samples_split = 15,
-     min_samples_leaf = 5,
-     max_features = 'sqrt',
-     max_depth = 15,
-     bootstrap = False).fit(X_oversample, y_oversample)
-    
-    X = Testing_Data.drop(['CUSTOMER_ID'], axis=1)
-    
-    pred_class = clf.predict(X)
-#    Predicted = pd.DataFrame()
-    
-    X['Predictions_first_model'] = pred_class
-    lis1 = X[X['Predictions_first_model'] == 1].index
-    lis2 = X[X['Predictions_first_model'] == 0].index
-    
-    data_in_firstmodel = Testing_Data[Testing_Data.index.isin(lis1)]
-    data_in_secondmodel = Testing_Data[Testing_Data.index.isin(lis2)]
-    
-    first_X = data_in_firstmodel.drop(['CUSTOMER_ID'],axis=1)
-    
-    second_X = data_in_secondmodel.drop(['CUSTOMER_ID'],axis=1)
-    
-    print('Total shape of the test data:', X.shape)
-    print('Data in the first model:',first_X.shape)
-    print('Data in the second model:',second_X.shape)
-    
-    data_47 = Training_Data[Training_Data['SEGMENTS'].isin([7,4])]
-    X_data_47 = data_47.drop(['CUSTOMER_ID','SEGMENTS','FirstTarget'], axis=1)
-    y_data_47 = data_47['SEGMENTS']
-    X_data_47, y_data_47 = sm.fit_resample(X_data_47, y_data_47)
-    y_data_47 = pd.get_dummies(y_data_47, prefix='Segments')
-    
-    Predicted_47 = pd.DataFrame()
-    for i in range(0,9):
-        if i in [4,7] :
-            
-            clf = ExtraTreesClassifier(n_estimators = 500,min_samples_split = 25).fit(X_data_47, y_data_47['Segments_'+str(i)])
-            Predicted_47['Segments_'+str(i)] = list(clf.predict_proba(first_X))
-    
-    print('Data in the first model after predictions:',Predicted_47.shape)
-    
-            
-    
-    data_0123568 = Training_Data[Training_Data['SEGMENTS'].isin([0,1,2,3,5,6,8])]
-    X_data_0123568 = data_0123568.drop(['CUSTOMER_ID','SEGMENTS','FirstTarget'], axis=1)
-    y_data_0123568 = data_0123568['SEGMENTS']        
-    X_data_0123568, y_data_0123568 = sm.fit_resample(X_data_0123568, y_data_0123568)
-    y_data_0123568 = pd.get_dummies(y_data_0123568, prefix='Segments')
-    
-    Predicted_0123568 = pd.DataFrame()
-    for i in range(0,9):
-        if i not in [4,7]:
-            
-            clf = ExtraTreesClassifier(n_estimators = 500,min_samples_split = 25).fit(X_data_0123568, y_data_0123568['Segments_'+str(i)])
-            Predicted_0123568['Segments_'+str(i)] = list(clf.predict_proba(second_X))
-    
-    print('Data in the second model after predictions:', Predicted_0123568.shape)
-    
-    predict_final = pd.concat([Predicted_47,Predicted_0123568])
-    predict_final.fillna('[0.0,0.0]',inplace=True)
-    #predict_final.head()
-    
-    predict_final['Segments_0'] = predict_final['Segments_0'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_1'] = predict_final['Segments_1'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_2'] = predict_final['Segments_2'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_3'] = predict_final['Segments_3'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_4'] = predict_final['Segments_4'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_5'] = predict_final['Segments_5'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_6'] = predict_final['Segments_6'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_7'] = predict_final['Segments_7'].apply(lambda X:X[1]).astype('float')
-    predict_final['Segments_8'] = predict_final['Segments_8'].apply(lambda X:X[1]).astype('float')
-    
-    predict_final['Predicted_Label_enc'] = list(predict_final.idxmax(axis=1).str[-1])
-    predict_final['Max_Probability'] = predict_final.drop(['Predicted_Label_enc'],axis=1).max(axis=1)
-    
-    predict_final['Predicted_Label'] = list(enc_2.inverse_transform(list(predict_final['Predicted_Label_enc'].astype(int))))
-    #predict_final.head()
-    
-    predict_final['CUSTOMER_ID'] = list(data_in_firstmodel['CUSTOMER_ID']) + list(data_in_secondmodel['CUSTOMER_ID'])
-    
-    predict_final[['CUSTOMER_ID','Predicted_Label']].to_csv("C:\\Users\\sk0759\\Desktop\\BCG Segmentation\\" + str(TEST) +"_preds.txt",sep = '|', index=False)
-    return None
+        Args:
+            file_path: Path to the data file
 
-main('bcg_prospects_9')
+        Returns:
+            DataFrame containing the loaded data
+        """
+        return pd.read_csv(
+            file_path,
+            sep=config.FILE_SEPARATOR,
+            encoding=config.FILE_ENCODING
+        )
+
+    def prepare_data(
+        self,
+        data: pd.DataFrame,
+        include_segments: bool = True
+    ) -> pd.DataFrame:
+        """
+        Prepare data by selecting required features.
+
+        Args:
+            data: Raw input data
+            include_segments: Whether to include SEGMENTS column
+
+        Returns:
+            Processed data with selected features
+        """
+        if include_segments:
+            features = config.PROSPECT_FEATURES
+        else:
+            features = [f for f in config.PROSPECT_FEATURES if f != 'SEGMENTS']
+
+        return data[features].drop_duplicates()
+
+    def impute_missing_values(self, data: pd.DataFrame) -> pd.DataFrame:
+        """
+        Impute missing values in the dataset.
+
+        Args:
+            data: DataFrame with missing values
+
+        Returns:
+            DataFrame with imputed values
+        """
+        data = data.copy()
+
+        # Impute categorical features
+        data['AGE_DISTRO'] = data['AGE_DISTRO'].fillna(
+            config.DEFAULT_CATEGORICAL_IMPUTATION
+        )
+
+        # Impute numeric features with specific columns
+        for col in config.IMPUTATION_COLUMNS:
+            if col in data.columns:
+                data[col] = data[col].fillna(config.DEFAULT_NUMERIC_IMPUTATION)
+
+        # Fill remaining missing values with 0
+        data = data.fillna(config.DEFAULT_IMPUTATION_VALUE)
+
+        return data
+
+    def encode_categorical_features(
+        self,
+        train_data: pd.DataFrame,
+        test_data: pd.DataFrame
+    ) -> Tuple[pd.DataFrame, pd.DataFrame]:
+        """
+        Encode categorical features using LabelEncoder.
+
+        Args:
+            train_data: Training data
+            test_data: Testing data
+
+        Returns:
+            Tuple of (encoded_train_data, encoded_test_data)
+        """
+        train_data = train_data.copy()
+        test_data = test_data.copy()
+
+        # Encode AGE_DISTRO
+        if 'AGE_DISTRO' in train_data.columns:
+            encoder = LabelEncoder().fit(train_data['AGE_DISTRO'])
+            self.label_encoders['AGE_DISTRO'] = encoder
+            train_data['AGE_DISTRO'] = encoder.transform(train_data['AGE_DISTRO'])
+
+            if 'AGE_DISTRO' in test_data.columns:
+                test_data['AGE_DISTRO'] = encoder.transform(test_data['AGE_DISTRO'])
+
+        # Encode SEGMENTS
+        if 'SEGMENTS' in train_data.columns:
+            encoder = LabelEncoder().fit(train_data['SEGMENTS'])
+            self.label_encoders['SEGMENTS'] = encoder
+            train_data['SEGMENTS'] = encoder.transform(train_data['SEGMENTS'])
+
+        return train_data, test_data
+
+    def train_and_predict(
+        self,
+        train_data: pd.DataFrame,
+        test_data: pd.DataFrame
+    ) -> pd.DataFrame:
+        """
+        Train the two-stage model and generate predictions.
+
+        Args:
+            train_data: Training data with SEGMENTS column
+            test_data: Testing data without SEGMENTS column
+
+        Returns:
+            DataFrame with predictions
+        """
+        # Stage 1: Binary classification to separate segment groups
+        train_data['FirstTarget'] = train_data['SEGMENTS'].apply(
+            lambda x: 1 if x in config.FIRST_MODEL_SEGMENTS else 0
+        )
+
+        X_train = train_data.drop(['CUSTOMER_ID', 'SEGMENTS', 'FirstTarget'], axis=1)
+        y_train = train_data['FirstTarget']
+
+        # Apply SMOTE for class balance
+        X_train_balanced, y_train_balanced = self.smote.fit_resample(X_train, y_train)
+
+        # Train first-stage Random Forest classifier
+        rf_classifier = RandomForestClassifier(
+            n_estimators=config.RF_N_ESTIMATORS,
+            criterion=config.RF_CRITERION,
+            min_samples_split=config.RF_MIN_SAMPLES_SPLIT,
+            min_samples_leaf=config.RF_MIN_SAMPLES_LEAF,
+            max_features=config.RF_MAX_FEATURES,
+            max_depth=config.RF_MAX_DEPTH,
+            bootstrap=config.RF_BOOTSTRAP,
+            random_state=config.RANDOM_STATE
+        )
+        rf_classifier.fit(X_train_balanced, y_train_balanced)
+
+        # Predict on test data
+        X_test = test_data.drop(['CUSTOMER_ID'], axis=1)
+        first_stage_predictions = rf_classifier.predict(X_test)
+
+        # Split test data based on first-stage predictions
+        X_test['Predictions_first_model'] = first_stage_predictions
+        first_model_indices = X_test[X_test['Predictions_first_model'] == 1].index
+        second_model_indices = X_test[X_test['Predictions_first_model'] == 0].index
+
+        test_first_model = test_data[test_data.index.isin(first_model_indices)]
+        test_second_model = test_data[test_data.index.isin(second_model_indices)]
+
+        X_first = test_first_model.drop(['CUSTOMER_ID'], axis=1)
+        X_second = test_second_model.drop(['CUSTOMER_ID'], axis=1)
+
+        print(f'Total test data shape: {X_test.shape}')
+        print(f'First model data: {X_first.shape}')
+        print(f'Second model data: {X_second.shape}')
+
+        # Stage 2a: Train classifiers for segments 4 and 7
+        train_first_group = train_data[
+            train_data['SEGMENTS'].isin(config.FIRST_MODEL_SEGMENTS)
+        ]
+        X_first_group = train_first_group.drop(
+            ['CUSTOMER_ID', 'SEGMENTS', 'FirstTarget'], axis=1
+        )
+        y_first_group = train_first_group['SEGMENTS']
+
+        X_first_balanced, y_first_balanced = self.smote.fit_resample(
+            X_first_group, y_first_group
+        )
+        y_first_dummies = pd.get_dummies(y_first_balanced, prefix='Segments')
+
+        predictions_first = pd.DataFrame()
+        for segment in config.FIRST_MODEL_SEGMENTS:
+            et_classifier = ExtraTreesClassifier(
+                n_estimators=config.ET_PROSPECT_N_ESTIMATORS,
+                min_samples_split=config.ET_PROSPECT_MIN_SAMPLES_SPLIT,
+                random_state=config.RANDOM_STATE
+            )
+            et_classifier.fit(X_first_balanced, y_first_dummies[f'Segments_{segment}'])
+            predictions_first[f'Segments_{segment}'] = list(
+                et_classifier.predict_proba(X_first)
+            )
+
+        print(f'First group predictions: {predictions_first.shape}')
+
+        # Stage 2b: Train classifiers for remaining segments
+        train_second_group = train_data[
+            train_data['SEGMENTS'].isin(config.SECOND_MODEL_SEGMENTS)
+        ]
+        X_second_group = train_second_group.drop(
+            ['CUSTOMER_ID', 'SEGMENTS', 'FirstTarget'], axis=1
+        )
+        y_second_group = train_second_group['SEGMENTS']
+
+        X_second_balanced, y_second_balanced = self.smote.fit_resample(
+            X_second_group, y_second_group
+        )
+        y_second_dummies = pd.get_dummies(y_second_balanced, prefix='Segments')
+
+        predictions_second = pd.DataFrame()
+        for segment in config.SECOND_MODEL_SEGMENTS:
+            et_classifier = ExtraTreesClassifier(
+                n_estimators=config.ET_PROSPECT_N_ESTIMATORS,
+                min_samples_split=config.ET_PROSPECT_MIN_SAMPLES_SPLIT,
+                random_state=config.RANDOM_STATE
+            )
+            et_classifier.fit(X_second_balanced, y_second_dummies[f'Segments_{segment}'])
+            predictions_second[f'Segments_{segment}'] = list(
+                et_classifier.predict_proba(X_second)
+            )
+
+        print(f'Second group predictions: {predictions_second.shape}')
+
+        # Combine predictions
+        final_predictions = pd.concat([predictions_first, predictions_second])
+        final_predictions = final_predictions.fillna('[0.0,0.0]')
+
+        # Extract probabilities
+        for segment in config.ALL_SEGMENTS:
+            if f'Segments_{segment}' in final_predictions.columns:
+                final_predictions[f'Segments_{segment}'] = final_predictions[
+                    f'Segments_{segment}'
+                ].apply(lambda x: x[1]).astype('float')
+
+        # Get final predictions
+        final_predictions['Predicted_Label_enc'] = final_predictions.drop(
+            columns=['CUSTOMER_ID'], errors='ignore'
+        ).idxmax(axis=1).str[-1]
+
+        final_predictions['Max_Probability'] = final_predictions.drop(
+            ['Predicted_Label_enc'], axis=1
+        ).max(axis=1)
+
+        # Decode segment labels
+        final_predictions['Predicted_Label'] = list(
+            self.label_encoders['SEGMENTS'].inverse_transform(
+                list(final_predictions['Predicted_Label_enc'].astype(int))
+            )
+        )
+
+        # Add customer IDs
+        final_predictions['CUSTOMER_ID'] = list(
+            test_first_model['CUSTOMER_ID']
+        ) + list(test_second_model['CUSTOMER_ID'])
+
+        return final_predictions[['CUSTOMER_ID', 'Predicted_Label']]
+
+    def process_prospects(self, test_file_name: str) -> None:
+        """
+        Process prospect customers.
+
+        Args:
+            test_file_name: Name of the test file (without path)
+        """
+        print(f"\nProcessing prospect customers from {test_file_name}...")
+
+        # Load data
+        training_file_1 = config.TRAINING_DATA_FILE
+        training_file_2 = config.PROSPECT_TRAINING_FILE
+        testing_file = config.DATA_DIR / f"{test_file_name}.txt"
+
+        if not training_file_1.exists():
+            raise FileNotFoundError(f"Training file not found: {training_file_1}")
+        if not training_file_2.exists():
+            raise FileNotFoundError(f"Prospect training file not found: {training_file_2}")
+        if not testing_file.exists():
+            raise FileNotFoundError(f"Testing file not found: {testing_file}")
+
+        # Load training data from both sources
+        train_raw_1 = self.load_data(training_file_1)
+        train_raw_2 = self.load_data(training_file_2)
+        test_raw = self.load_data(testing_file)
+
+        # Prepare data
+        train_data_1 = self.prepare_data(train_raw_1, include_segments=True)
+        train_data_2 = self.prepare_data(train_raw_2, include_segments=True)
+        test_data = self.prepare_data(test_raw, include_segments=False)
+
+        # Combine training data
+        train_data = pd.concat([train_data_1, train_data_2])
+
+        # Impute missing values
+        train_data = self.impute_missing_values(train_data)
+        test_data = self.impute_missing_values(test_data)
+
+        # Encode categorical features
+        train_data, test_data = self.encode_categorical_features(train_data, test_data)
+
+        # Train and predict
+        predictions = self.train_and_predict(train_data, test_data)
+
+        # Save results
+        output_file = config.RESULTS_DIR / f"{test_file_name}_preds.txt"
+        predictions.to_csv(
+            output_file,
+            sep=config.FILE_SEPARATOR,
+            index=False
+        )
+        print(f"Predictions saved to: {output_file}")
+
+
+def main():
+    """Main execution function."""
+    model = BCGProspectSegmentationModel()
+
+    # Process prospects
+    try:
+        model.process_prospects('bcg_prospects_9')
+        print("\nProspect segmentation process completed successfully!")
+    except Exception as e:
+        print(f"Error processing prospects: {str(e)}")
+        raise
+
+
+if __name__ == "__main__":
+    main()
