@@ -1,155 +1,134 @@
 # Customer Segmentation System
 
-## Overview
+## What Does This Project Do? (The Simple Version)
 
-This repository contains a production-ready customer segmentation system that classifies customers into distinct segments using machine learning. The system processes transactional, demographic, and behavioral data to assign customers to one of 9 distinct segments, which are further consolidated into 7 business personas.
+Imagine you have a big box of crayons, and you want to sort them into groups - all the reds together, all the blues together, and so on. That's exactly what this project does, but instead of crayons, we sort **people who shop at our store**!
 
-## Project Description
+### The Sorting Game
 
-This implementation uses an in-house machine learning model trained on ~5,000 customer-segment mappings as the ground truth. The model replicates segmentation analysis originally based on customer survey responses.
+Our computer is like a super smart helper that looks at how people shop:
+- What do they buy?
+- How often do they visit?
+- How much do they spend?
 
-### Customer Cohorts
+Then it puts each person into a special group so we can be better friends with them!
 
-The model scores customers across four distinct cohorts:
+### The 7 Types of Shoppers
 
-* **Active** - Customers who transacted in the last 365 days
-* **Inactive** - Customers who transacted 365 days before the active timeframe (but not in active cohort)
-* **Lapsed** - Customers who transacted 730 days before the inactive timeframe (but not in active or inactive cohorts)
-* **Prospect** - Identified customers who transacted before the lapsed timeframe (not in other cohorts)
+Just like there are different types of kids at a playground, we have 7 types of shoppers:
 
-### Segment to Persona Mapping
+| Type | What They're Like |
+|------|-------------------|
+| **Experience Enthusiast** | Loves trying new and exciting things! |
+| **Creative** | Young and likes cool, trendy stuff |
+| **Juggler** | Busy taking care of their home and family |
+| **Minimizer** | Wants shopping to be quick and easy |
+| **Nester** | Loves making their home cozy and beautiful |
+| **Delight Seeker** | Shops to find things that make them happy |
+| **Thoughtful Appreciator** | Takes time to pick the perfect thing |
 
-The 9 customer segments are consolidated into 7 business personas:
+### How Do We Know Who's Who?
 
-| Customer Segment | Business Persona |
-|-----------------|------------------|
-| INNOVATOR | EXPERIENCE ENTHUSIAST |
-| TRANSIENT MILLENNIAL, SOPHISTICATED MILLENNIAL | CREATIVE |
-| PRAGMATIC HOMEMAKER | JUGGLER |
-| EFFORT MINIMIZER | MINIMIZER |
-| PRAGMATIC PROBLEM SOLVER, TIMELESS DECORATOR | NESTER |
-| DELIGHT SEEKER | DELIGHT SEEKER |
-| THOUGHTFUL APPRECIATOR | THOUGHTFUL APPRECIATOR |
+The computer learned from 5,000 people we already knew about. It's like:
+1. Showing pictures of cats and dogs to someone
+2. Telling them "this is a cat, this is a dog"
+3. Now they can tell cats from dogs on their own!
 
-## Technical Architecture
+Our computer learned to recognize shopping patterns the same way!
 
-### Model Approach
+---
 
-The system uses a two-stage ensemble learning approach:
+## The Technical Stuff (For Grown-Ups)
 
-1. **Stage 1**: Binary Random Forest classifier separates segments 4 and 7 from other segments
-2. **Stage 2**: Specialized Extra Trees classifiers predict specific segments within each group
-3. **Class Balancing**: SMOTE (Synthetic Minority Over-sampling Technique) handles class imbalance
-4. **Feature Engineering**: Transactional aggregations, department preferences, and behavioral metrics
+### Overview
 
-### Repository Structure
+Production customer segmentation system using ensemble machine learning to classify customers into 9 segments consolidated into 7 business personas.
+
+### Customer Groups We Sort
+
+| Group | Description |
+|-------|-------------|
+| **Active** | Shopped in the last year |
+| **Inactive** | Shopped 1-2 years ago |
+| **Lapsed** | Shopped 2+ years ago |
+| **Prospect** | Identified but haven't shopped recently |
+
+### How The Magic Works
+
+```
+Step 1: Gather shopping data (what, when, how much)
+     |
+     v
+Step 2: Clean up the data (fill in missing pieces)
+     |
+     v
+Step 3: Two-step sorting:
+        - First sort: Split into 2 big groups
+        - Second sort: Split each group into smaller ones
+     |
+     v
+Step 4: Assign each person their "shopper type"
+     |
+     v
+Step 5: Save results to the database
+```
+
+### Project Files
 
 ```
 .
-├── config.py                                       # Configuration and parameters
-├── CUSTOMER_SEGMENTATION_PRODUCTION.py             # Main script for Active/Inactive/Lapsed customers
-├── CUSTOMER_SEGMENTATION_PRODUCTION_prospect.py    # Script for Prospect customers
-├── prospect_data.txt                               # Training data for prospects
-├── Data/
-│   ├── Active_Customers.txt                        # Training data (ground truth)
-│   ├── Actives.txt                                 # Active customers to score
-│   ├── Inactives.txt                               # Inactive customers to score
-│   ├── Lapsed.txt                                  # Lapsed customers to score
-│   └── bcg_prospects_9.txt                         # Prospect customers to score
-└── Results/
-    ├── Actives_preds.txt                           # Active customer predictions
-    ├── Inactives_preds.txt                         # Inactive customer predictions
-    ├── Lapsed_preds.txt                            # Lapsed customer predictions
-    └── bcg_prospects_9_preds.txt                   # Prospect customer predictions
+├── config.py                    # Settings and options
+├── CUSTOMER_SEGMENTATION_PRODUCTION.py    # Main sorting program
+├── CUSTOMER_SEGMENTATION_PRODUCTION_prospect.py    # Sorting for prospects
+├── Data/                        # Input: People to sort
+│   ├── Active_Customers.txt     # Our 5,000 examples to learn from
+│   ├── Actives.txt
+│   ├── Inactives.txt
+│   └── Lapsed.txt
+└── Results/                     # Output: Sorted people
+    ├── Actives_preds.txt
+    ├── Inactives_preds.txt
+    └── Lapsed_preds.txt
 ```
 
-## Business Stakeholders
-
-* **Marketing Team** - Uses segmentation for targeted campaigns and personalization
-* **Strategy and Transformation Team** - Uses segmentation for reporting and strategic insights
-
-## Output
-
-The model runs on a monthly cadence (since 2020P06) and stores results in BigQuery.
-
-### Output Table
-
-**Table Name**: `dw-bq-data-p00.ANALYTICAL.customer_segmentation_history`
-
-### Output Columns
-
-| Column | Description |
-|--------|-------------|
-| `customer_id` | Unique customer identifier |
-| `group_name` | Customer cohort (Active/Inactive/Lapsed/Prospects) |
-| `persona` | Business persona (primary business use) |
-| `predicted_label` | Specific customer segment |
-| `scoring_year_and_period` | Fiscal month when model was executed |
-| `record_source` | Indicates if record is newly scored or carried over |
-
-## Usage
-
-### Prerequisites
+### Quick Start
 
 ```bash
+# Install what you need
 pip install pandas scikit-learn imbalanced-learn
-```
 
-### Running the Model
-
-**For Active, Inactive, and Lapsed customers:**
-```bash
+# Sort active, inactive, and lapsed customers
 python CUSTOMER_SEGMENTATION_PRODUCTION.py
-```
 
-**For Prospect customers:**
-```bash
+# Sort prospect customers
 python CUSTOMER_SEGMENTATION_PRODUCTION_prospect.py
 ```
 
-### Configuration
+### What Comes Out
 
-All model parameters and file paths can be configured in `config.py`:
+Results go to BigQuery table: `dw-bq-data-p00.ANALYTICAL.customer_segmentation_history`
 
-- Model hyperparameters (Random Forest, Extra Trees)
-- File paths and directories
-- Feature lists
-- Imputation strategies
+| Column | What It Means |
+|--------|---------------|
+| `customer_id` | The person's ID number |
+| `group_name` | Active, Inactive, Lapsed, or Prospect |
+| `persona` | Their shopper type (like "Nester") |
+| `predicted_label` | The specific segment (0-8) |
+| `scoring_year_and_period` | When we sorted them |
 
-## Key Files
+### The Smart Computer Stuff
 
-* **config.py** - Centralized configuration management
-* **CUSTOMER_SEGMENTATION_PRODUCTION.py** - Production scoring for Active/Inactive/Lapsed cohorts
-* **CUSTOMER_SEGMENTATION_PRODUCTION_prospect.py** - Production scoring for Prospect cohort
-* **prospect_data.txt** - Training data for prospect model
-* **Data/Active_Customers.txt** - Ground truth training data (5K labeled customers)
+- **Random Forest** (400 trees): Does the first big sort
+- **Extra Trees** (250-500 trees): Does the detailed sorting
+- **SMOTE**: Makes sure we learn equally from all types
+- Runs every month since 2020
 
-## Model Performance
+---
 
-The model uses:
-- **Random Forest**: 400 estimators for first-stage classification
-- **Extra Trees**: 250-500 estimators for second-stage segment prediction
-- **SMOTE**: Handles class imbalance in training data
-- **Cross-validation**: Ensures robust predictions across segments
+## Who Uses This?
 
-## Development
-
-### Code Quality
-
-- Object-oriented design with clear class hierarchies
-- Type hints for better code clarity
-- Comprehensive docstrings
-- Centralized configuration management
-- Error handling and logging
-- Modular, reusable components
-
-### Future Enhancements
-
-- Model performance monitoring
-- A/B testing framework
-- Real-time scoring capability
-- Feature importance analysis
-- Automated retraining pipeline
+- **Marketing Team**: Sends the right messages to the right people
+- **Strategy Team**: Understands our shoppers better
 
 ## Author
 
@@ -157,4 +136,4 @@ The model uses:
 
 ## License
 
-Internal use only. All rights reserved.
+Internal use only.
